@@ -12,7 +12,7 @@ The parts of the spec must stay consistent with each other:
 2. `README.md` — scope/constraints, class diagram, pseudocode for the compression/decompression algorithms, validation rules (with the exception type per rule), a worked example in protobuf text format, and the description of the test file format.
 3. `unittest/**/*.json` — language-neutral test cases that every implementation must reproduce (the only source of the tests; there is no Markdown version or generator):
    - `compression/`, `decompression/` — timestamp and int/double value cases, and `compressionData.json` / `decompressionData.json` with complete data and expected output (sensor types, channels, order and timezone offset must survive); every case exists in both files with input and expected values exchanged
-   - `validation/dataValidation.json` — cases expecting `InvalidDataException` (structural problems), `WrongValueException` (value out of range) or no error (`null`)
+   - `validation/dataValidation.json` — cases expecting `InvalidDataException` (structural problems), `WrongValueException` (value out of range, data of a newer version) or no error (`null`)
 
 When changing an algorithm or validation rule, update the README pseudocode/rules, the affected JSON test cases, and (if relevant) the README example.
 
@@ -50,6 +50,7 @@ The JSON format (operations, `expected` vs. `expected_error`, sensor inputs) is 
 - **Allowed sensor values**: a PPG has a light with color red, green or blue or a wavelength of 350–1000 nm, an ACC type is not `TYPE_UNSPECIFIED`, an ECG channel is at most 22. Unlike sensor type and uniqueness, these are checked in both directions (README validation rules 11 and 12).
 - **JSON representation**: compressed data as JSON is the protobuf JSON format of the `Data` message (README "Scope and Constraints"), never a library-specific object layout; readers accept the alternatives that format allows (numbers for 64-bit integers and enums, proto field names). The test files in `unittest/` are a separate format with their own rules (integers are always JSON numbers).
 - **Number types**: languages without fixed-width integer types (e.g. JavaScript) must check the ranges of the integer fields themselves and reject 64-bit integers beyond ±(2^53 − 1) instead of rounding them (README "Validation", paragraph "Number types"). These checks have no test cases.
+- **Versioning**: a patch version only changes text and test cases, every change that needs a new implementation is a minor version, a major version is a fundamentally different format (README "Versioning"). Implementations reject data with a newer major or minor `pcore_version` before all other rules (README "Validation", "Version"). The tests for this rule must not contain the current version number: versions that depend on the implemented version are written as `pcore_version_offset`, so that the test files stay valid for every later version.
 - **Schema evolution**: `Sensor` reserves field numbers 3–5 for future value containers and 9–15 for future sensor types. Don't renumber existing fields.
 
 ## Conventions

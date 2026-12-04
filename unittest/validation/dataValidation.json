@@ -563,6 +563,137 @@
       "expected_error": "WrongValueException"
     },
     {
+      "name": "NewerMajorVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with a pcore_version one major version above the implemented version",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version_offset": {
+          "major": 1,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": "WrongValueException"
+    },
+    {
+      "name": "NewerMajorLowerMinorVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with the maximum major version (uint32) and minor and patch version 0: the major version is compared first, so a lower minor version does not make the data valid",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version": {
+          "major": 4294967295,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": "WrongValueException"
+    },
+    {
+      "name": "NewerMinorVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with a pcore_version one minor version above the implemented version",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 1,
+          "patch": 0
+        }
+      },
+      "expected_error": "WrongValueException"
+    },
+    {
+      "name": "NewerPatchVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with a pcore_version one patch version above the implemented version: the patch version is not compared",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 0,
+          "patch": 1
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "EqualVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with the implemented version as pcore_version",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "OlderMinorVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with pcore_version 2.1.0, the last version before the version rule and therefore older than every version that has this test",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version": {
+          "major": 2,
+          "minor": 1,
+          "patch": 0
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "OlderMajorHigherMinorAndPatchVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with an older major version and the maximum minor and patch version (uint32): the major version is compared first, so a higher minor version does not make the data too new",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version": {
+          "major": 1,
+          "minor": 4294967295,
+          "patch": 4294967295
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "ZeroVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with a pcore_version that is set but has only zeros (version 0.0.0)",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "pcore_version": {
+          "major": 0,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "NoVersionTest",
+      "operation": "compress_data",
+      "purpose": "Test compressing process with metadata without pcore_version",
+      "input": {
+        "unix_timestamps": [1, 2, 3],
+        "int_values": [1, 2, 3],
+        "timezone_offset_min": 0
+      },
+      "expected_error": null
+    },
+    {
       "name": "MissingUnixTimestampsTest",
       "operation": "decompress_data",
       "purpose": "Test decompressing process with only int values for one sensor and no timestamps container",
@@ -1115,6 +1246,164 @@
         ]
       },
       "expected_error": "WrongValueException"
+    },
+    {
+      "name": "NewerMajorVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with a pcore_version one major version above the implemented version",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version_offset": {
+          "major": 1,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": "WrongValueException"
+    },
+    {
+      "name": "NewerMajorLowerMinorVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with the maximum major version (uint32) and minor and patch version 0: the major version is compared first, so a lower minor version does not make the data valid",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version": {
+          "major": 4294967295,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": "WrongValueException"
+    },
+    {
+      "name": "NewerMinorVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with a pcore_version one minor version above the implemented version",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 1,
+          "patch": 0
+        }
+      },
+      "expected_error": "WrongValueException"
+    },
+    {
+      "name": "NewerPatchVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with a pcore_version one patch version above the implemented version: the patch version is not compared",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 0,
+          "patch": 1
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "EqualVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with the implemented version as pcore_version",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "OlderMinorVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with pcore_version 2.1.0, the last version before the version rule and therefore older than every version that has this test",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version": {
+          "major": 2,
+          "minor": 1,
+          "patch": 0
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "OlderMajorHigherMinorAndPatchVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with an older major version and the maximum minor and patch version (uint32): the major version is compared first, so a higher minor version does not make the data too new",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version": {
+          "major": 1,
+          "minor": 4294967295,
+          "patch": 4294967295
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "ZeroVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with a pcore_version that is set but has only zeros (version 0.0.0)",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "pcore_version": {
+          "major": 0,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected_error": null
+    },
+    {
+      "name": "NoVersionTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing process with metadata without pcore_version",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "int_values": [1, 1, 1],
+        "timezone_offset_min": 0
+      },
+      "expected_error": null
     }
   ]
 }
