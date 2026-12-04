@@ -57,4 +57,5 @@ The JSON format (operations, `expected` vs. `expected_error`, sensor inputs) is 
 
 ## Conventions
 
+- `AGENTS.md` only points to this file. Keep all guidance for agents here and do not duplicate it there.
 - Commit subjects are prefixed with the ticket id from the branch name (e.g. `FOR-517 …`); changes land on `main` via PRs.
