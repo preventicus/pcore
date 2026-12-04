@@ -188,6 +188,10 @@ version says from which version on an implementation reads the data of a version
 |---|---|
 | 2.2 | 2.1 |
 
+When compressing, an implementation writes the listed version with patch number 0 as
+`min_reader_version`: an implementation of version 2.2 writes 2.1.0. The patch number
+has no meaning here, because it is not compared (see the [version rule](#version)).
+
 - A new version of the specification keeps the minimum reader version of its predecessor
   if it only adds or changes rules for compressing, or adds a field that a reader may
   ignore.
