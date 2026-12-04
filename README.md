@@ -120,6 +120,108 @@ The proto definition uses protobuf version 3.
   compressed data as JSON, not the test files in `unittest/`, which have their own format
   (see [Test Specifications](#test-specifications)).
 
+## Versioning
+
+A version of this specification is a git tag `vMAJOR.MINOR.PATCH` of this repository.
+The three numbers tell an implementation whether it has to change:
+
+| Number | Changes when | Examples |
+|---|---|---|
+| PATCH | only the text of the specification changes; the format, the algorithms and the validation rules stay identical | a clarification, a corrected example, an additional test case for an existing rule |
+| MINOR | an implementation has to change to follow the specification | a field is added or deprecated, a new enum value, a new or changed validation rule |
+| MAJOR | the format or its algorithms are fundamentally different | another way to compress timestamps or values |
+
+An implementation of version X.Y therefore implements every version X.Y.Z, and every
+change that needs a new release of the implementations is at least a new minor version.
+
+Data carries two versions in its metadata:
+
+- `pcore_version` is the version of the specification that the writing implementation
+  implements.
+- `min_reader_version` is the oldest version whose implementations read this data
+  correctly. It is fixed for every version of the specification, see
+  [Minimum reader version](#minimum-reader-version).
+
+They are used as follows:
+
+- **Writing.** When compressing, an implementation sets `metadata.pcore_version` to the
+  version of the specification it implements and `metadata.min_reader_version` to the
+  minimum reader version of that version, whatever the input contained there.
+- **Reading.** An implementation reads data of its own version and of every older
+  version of the same major version. It also reads data of a newer version, as long as
+  the `min_reader_version` of the data is not newer than its own version. It rejects all
+  other data, see the [version rule](#version): it cannot know what a newer version
+  changed, a field it does not know would be dropped silently and the rest would be
+  interpreted as if nothing was missing. Data of another major version has a different
+  format and is rejected, whether it is older or newer.
+- **Data without version.** Files of version 2.0.0 exist that do not carry their version.
+  Data without `pcore_version` and data with version 0.0.0 is therefore treated as data
+  of version 2.0.0.
+- **Older data.** The [rules for decompressing](#decompression-1) apply to data of every
+  version. Some of them were only stated after version 2.0.0: sections must not overlap,
+  an inner section duration is 0 exactly for a section with a single timestamp, double
+  values are finite, and sensor types have a light and allowed values. Data of version
+  2.0.0 that violates them should never have been written and is not known to exist. It
+  is rejected like any other invalid data.
+- **Saving again.** An implementation does not compress data whose `pcore_version` is
+  newer than its own version, even if it was allowed to read it: it would drop what it
+  does not know and label the result with its own, older version. Such data can be read
+  and shown, but only an implementation of that version or of a newer one saves it again.
+  Data of an older version is saved as data of the implemented version. It must then
+  satisfy all current rules for compressing, e.g. a file written before the `channel`
+  fields existed needs unique sensor identifications before it can be saved. Data is
+  never written as data of an older version; this needs an older implementation.
+- **Fields.** Within a major version fields are only added. A field that is no longer
+  used is marked as deprecated and stays in the proto file, because older data contains
+  it and must stay readable. The default value of a new field means "not specified", so
+  that older data, which does not contain the field, stays valid.
+
+The version rule is part of the specification since version 2.2.0. Implementations of
+older versions do not compare the versions and do not write `min_reader_version`.
+
+### Minimum reader version
+
+Not every new version changes something that a reader has to know. The minimum reader
+version says from which version on an implementation reads the data of a version:
+
+| Data of version | is read by implementations from version |
+|---|---|
+| 2.2 | 2.1 |
+
+- A new version of the specification keeps the minimum reader version of its predecessor
+  if it only adds or changes rules for compressing, or adds a field that a reader may
+  ignore.
+- It raises the minimum reader version to itself if a reader has to understand the change
+  to interpret the data, e.g. a new sensor type, a new values container or a field that
+  changes the meaning of other fields. This is at least a new minor version. A new major
+  version always raises it to itself.
+
+As long as the minimum reader version stays the same, implementations can be updated in
+any order. When it is raised, all reading systems must be updated before the first
+system writes data of the new version.
+
+Version 2.2 names 2.1, because a reader needs the `channel` fields of version 2.1 to
+identify the sensors, and version 2.2 itself adds nothing that a reader has to know.
+
+> **Open proposal, not a rule: minimum data version.** "Every older version" obliges
+> every implementation to read every file that was ever written. The proposal is to let
+> a version of the specification name a minimum data version in addition: "version X.Y
+> reads data from version A.B on". Data older than the minimum data version would then
+> be rejected in the same way as data that is too new. It is the counterpart of the
+> minimum reader version and would be the only way to remove a field within a major
+> version. Two conditions would come with it:
+>
+> - A field that is needed to interpret older data may only be removed from the
+>   specification if the minimum data version is raised above the last version that
+>   wrote this field, or if the specification keeps describing how to read the field in
+>   older data.
+> - Raising the minimum data version is at least a new minor version.
+>
+> Not decided: whether a minimum data version is introduced at all, what the first one
+> would be (data without `pcore_version` and files written before the `channel` fields
+> existed would have to stay readable or be given up explicitly), and how data without
+> `pcore_version` is treated once a minimum data version exists.
+
 ## Protobuf Struct
 
 ```mermaid
@@ -139,6 +241,7 @@ class Metadata {
   +timezone_offset_min: sint32
   +pcore_version: Version
   +device: Device
+  +min_reader_version: Version
 }
 
 class Device {
@@ -227,6 +330,7 @@ Data --> Metadata
 Metadata --> Device
 Device --> Version : firmware_version
 Metadata --> Version : pcore_version
+Metadata --> Version : min_reader_version
 
 Data --> CompressedTimestampsContainer
 
@@ -454,13 +558,17 @@ Procedure:
 
 ## Validation
 
-Two kinds of errors are distinguished:
+Three kinds of errors are distinguished:
 
 - `InvalidDataException`: the data is structurally inconsistent (missing parts,
   mismatching lengths, timestamps that are not strictly increasing, ...).
 - `WrongValueException`: a single value is outside of its allowed range.
+- `UnsupportedVersionException`: the data needs a newer implementation, see the
+  [version rule](#version). The data itself may be valid; the remedy is to update the
+  implementation, not to repair the data.
 
-The rules must be checked in the listed order.
+The [version rule](#version) must be checked first, then the rules for compressing or
+decompressing in the listed order.
 
 **Arithmetic.** All calculations in the validation rules and in the compression and
 decompression algorithms must be done with signed 64-bit integers (or wider) and must
@@ -484,9 +592,79 @@ values, timezone_offset_min and the version numbers. A violation is a
 `WrongValueException` instead of rounding them. These checks have no test cases, because
 languages with fixed-width integer types cannot express the invalid inputs.
 
+### Version
+
+Whether an implementation may process data depends on the versions in its metadata. A
+violation is an `UnsupportedVersionException`:
+
+- Data is only allowed to be **decompressed** if the implementation supports its minimum
+  reader version. The minimum reader version of data is its
+  `metadata.min_reader_version`. If this is not set, its `metadata.pcore_version` takes
+  its place.
+- Data is only allowed to be **compressed** if the implementation supports its
+  `metadata.pcore_version`. The `min_reader_version` of the input is not considered.
+
+An implementation supports a version if it has the same major number and not a higher
+minor number than the version of the specification that the implementation implements. A
+version that is not set or whose numbers are all 0 counts as version 2.0.0:
+
+<pre>
+Name:
+  IsUnsupportedVersion
+
+Input:
+  dataVersion        // version from the metadata of the data, see above
+  implementedVersion // version of the specification that the implementation implements
+
+Output:
+  TRUE if the data must be rejected
+
+Procedure:
+  If dataVersion is not set or dataVersion is 0.0.0:
+    Set dataVersion ← 2.0.0
+  If dataVersion.major ≠ implementedVersion.major:
+    Return TRUE
+  Return dataVersion.minor > implementedVersion.minor
+</pre>
+
+For an implementation of version 2.2.0 this means:
+
+| `pcore_version` | `min_reader_version` | decompress | compress |
+|---|---|---|---|
+| not set | not set | allowed | allowed |
+| 0.0.0 | not set | allowed | allowed |
+| 2.1.0 | not set | allowed | allowed |
+| 2.2.5 | 2.1.0 | allowed | allowed |
+| 2.3.0 | 2.2.0 | allowed | rejected |
+| 2.3.0 | 2.3.0 | rejected | rejected |
+| 2.3.0 | not set | rejected | rejected |
+| 3.0.0 | not set | rejected | rejected |
+| 1.9.9 | not set | rejected | rejected |
+| 0.1.0 | not set | rejected | rejected |
+
+- The patch number is not compared, because a patch version does not change the format
+  (see [Versioning](#versioning)): an implementation of version 2.2.0 reads data of
+  version 2.2.5.
+- Data of another major version is rejected, whether it is newer or older: a major
+  version is a fundamentally different format. No data of major version 1 is known, but
+  data that claims this version must not be interpreted as version 2.
+- Only the version 0.0.0 counts as version 2.0.0, because files of version 2.0.0 exist
+  that do not carry their version. Every other version with major number 0, e.g. 0.1.0,
+  is rejected. A `min_reader_version` that is set to 0.0.0 is set: the `pcore_version`
+  does not take its place.
+- Data written before version 2.2.0 has no `min_reader_version`. For such data the rule
+  compares the `pcore_version` when decompressing, too.
+- Data of a newer version whose minimum reader version is supported can be decompressed,
+  but not compressed again: the implementation may have ignored parts that it does not
+  know. Without the rule for compressing, it would write data that it does not fully
+  understand under its own, older version.
+- The rule is checked before all other rules. Newer data may violate them on purpose,
+  e.g. with a sensor type that this version does not know, and must then be reported as
+  unsupported and not as invalid.
+
 ### Compression
 
-Data is only allowed to be compressed if:
+After the [version rule](#version), data is only allowed to be compressed if:
 
 1. there is at least one unix timestamp and at least one sensor (`InvalidDataException`),
 2. each sensor has the same number of elements as there are unix timestamps (`InvalidDataException`),
@@ -513,7 +691,7 @@ Data is only allowed to be compressed if:
 
 ### Decompression
 
-Data is only allowed to be decompressed if:
+After the [version rule](#version), data is only allowed to be decompressed if:
 
 1. there is a compressed_timestamps_container with at least one section and at least one
    sensor (`InvalidDataException`),
@@ -650,8 +828,8 @@ name of the expected exception, or `null` if the operation must succeed).
 | `decompress_timestamps` | `first_unix_timestamp_ms`, `outer_sections_durations_ms`, `inner_sections_durations_ms`, `sections_sizes` | `expected`: `unix_timestamps` |
 | `compress_int_values`, `compress_double_values` | `values` | `expected`: `compressed_values` |
 | `decompress_int_values`, `decompress_double_values` | `compressed_values` | `expected`: `decompressed_values` |
-| `compress_data` | `unix_timestamps`, sensors, `timezone_offset_min` | `expected_error` in `validation/`, `expected` in `compressionData.json`: the input of `decompress_data` |
-| `decompress_data` | `first_unix_timestamp_ms`, `outer_sections_durations_ms`, `inner_sections_durations_ms`, `sections_sizes`, sensors, `timezone_offset_min` | `expected_error` in `validation/`, `expected` in `decompressionData.json`: the input of `compress_data` |
+| `compress_data` | `unix_timestamps`, sensors, `timezone_offset_min`, versions | `expected_error` in `validation/`, `expected` in `compressionData.json`: the input of `decompress_data` |
+| `decompress_data` | `first_unix_timestamp_ms`, `outer_sections_durations_ms`, `inner_sections_durations_ms`, `sections_sizes`, sensors, `timezone_offset_min`, versions | `expected_error` in `validation/`, `expected` in `decompressionData.json`: the input of `compress_data` |
 
 ### Data tests
 
@@ -670,13 +848,16 @@ none.
   type including all of its fields (light, `type`, `channel`) and with the expected values.
 - A `timezone_offset_min` that is not listed is not set in the input and is not compared
   in the result.
-- Other metadata is not part of these tests. In particular, the `pcore_version` that an
-  implementation writes when compressing is not compared.
+- Other metadata is not part of these tests. In particular, the `pcore_version` and the
+  `min_reader_version` that an implementation writes when compressing are not compared.
+  The versions of an input are only part of the [validation tests](#validation-tests).
 
 ### Validation tests
 
 - Each validation test targets exactly one validation rule; all other inputs are valid.
-  Tests without timestamps naturally also have a mismatching number of values.
+  Tests without timestamps naturally also have a mismatching number of values. The two
+  tests named `UnsupportedVersionBeforeOtherRulesTest` violate a second rule on purpose,
+  to show that the [version rule](#version) is checked first.
 - Inputs that are not listed are absent (i.e. unset in the `Data` message).
 - Sensors are given in one of two ways:
   - `int_values` / `double_values` each describe one sensor with these values and a type
@@ -687,6 +868,21 @@ none.
     `{"photoplethysmograph": {"color": "COLOR_GREEN", "channel": 1}, "int_values": [1, 2, 3]}`.
 - In `decompress_data` tests the values are the compressed values as stored in the `Data`
   message.
+- The `metadata.pcore_version` of the input is given in one of two ways, because the
+  tests for the [version rule](#version) depend on the version that the implementation
+  under test implements:
+  - `pcore_version` is the version itself, e.g. `{"major": 1, "minor": 9, "patch": 9}`.
+  - `pcore_version_offset` is the distance to the implemented version: the test sets
+    each number of `pcore_version` to the number of the implemented version plus the
+    listed number. `{"major": 0, "minor": 1, "patch": 0}` is the next minor version, for
+    an implementation of version 2.2.0 this is 2.3.0. The numbers are never negative.
+
+  With neither of them the input has no `pcore_version`. An input that only lists a
+  `timezone_offset_min` has metadata without versions. Tests with a fixed version of
+  major version 2, e.g. 2.1.0, are tests for implementations of major version 2.
+- The `metadata.min_reader_version` of the input is given in the same two ways, as
+  `min_reader_version` or as `min_reader_version_offset`. With neither of them the input
+  has no `min_reader_version`.
 - The rules for finite double values have no test case, because JSON cannot represent
   `NaN` and `Infinity`. Implementations should cover these rules with their own tests.
 
