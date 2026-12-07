@@ -1,0 +1,31 @@
+# Source of version-2.0.0-without-version.pcore, used by the test Version200WithoutVersionTest in
+# unittest/decompression/decompressionFiles.json, which lists the decompressed values.
+# Integer values are stored compressed, i.e. as differences.
+# Encode: protoc --proto_path=protobuf_definitions --encode=com.preventicus.pcore.Data pcore.proto < <this file>
+
+metadata {
+  timezone_offset_min: 60
+  device { name: "test device" manufacturer: "test manufacturer" }
+}
+compressed_timestamps_container {
+  first_unix_timestamp_ms: 1675732789987
+  outer_sections_durations_ms: [0, 240]
+  inner_sections_durations_ms: [40, 40]
+  sections_sizes: [4, 2]
+}
+sensors {
+  int_values_container { values: [38763, 8, 9, 13, -9, -4] }
+  photoplethysmograph { color: COLOR_GREEN }
+}
+sensors {
+  int_values_container { values: [-909, 1, -7, -1, 3, 0] }
+  accelerometer { type: TYPE_X_COORDINATE }
+}
+sensors {
+  int_values_container { values: [120, -2, 3, 4, -6, -2] }
+  accelerometer { type: TYPE_Y_COORDINATE }
+}
+sensors {
+  int_values_container { values: [402, 3, -6, -1, 3, 3] }
+  accelerometer { type: TYPE_Z_COORDINATE }
+}

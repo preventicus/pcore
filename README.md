@@ -106,7 +106,8 @@ The proto definition uses protobuf version 3.
   only in this form. JSON is not an exchange format, neither for compressed nor for
   decompressed data: implementations may offer it to inspect data, to debug and to test,
   but nobody may rely on the JSON of one implementation or version being read by
-  another. For decompressed data this specification defines no JSON form at all; its
+  another, and JSON is not passed between implementations or versions to be saved
+  there. For decompressed data this specification defines no JSON form at all; its
   keys, their order and their layout are up to each implementation.
 - **JSON representation.** If an implementation offers compressed data as JSON, it must be
   written in the [protobuf JSON format](https://protobuf.dev/programming-guides/json/) of
@@ -152,11 +153,17 @@ Data carries two versions in its metadata:
 
 They are used as follows:
 
-- **Writing.** Compressed data that an implementation gives out, as a file, as JSON or
-  in any other way, carries the version of the implementation: when compressing, it sets
-  `metadata.pcore_version` to the version of the specification it implements and
-  `metadata.min_reader_version` to the minimum reader version of that version, whatever
-  the input contained there.
+- **Writing.** An implementation writes compressed data, i.e. gives it out in the binary
+  representation as a file or in any other way, only if it has compressed this data
+  itself. When compressing, it sets `metadata.pcore_version` to the version of the
+  specification it implements and `metadata.min_reader_version` to the minimum reader
+  version of that version, whatever the input contained there. Written data therefore
+  always carries the version of the implementation and satisfies all current rules for
+  compressing. The only exception is test files written explicitly without checks, see
+  below. An implementation cannot tell from a compressed object whether it has
+  compressed it itself. An interface that writes therefore either accepts only
+  decompressed data and compresses it, or decompresses and compresses compressed data
+  itself before writing it.
 - **Decompressing.** The result of decompressing carries the `pcore_version` and the
   `min_reader_version` of the data that was read, unchanged, and not the versions of the
   implementation. A version that is not set stays not set. The rule for compressing
@@ -187,13 +194,38 @@ They are used as follows:
   would drop what it does not know and label the result with its own, older version.
   Such data can be read and shown, but only an implementation of that version or of a
   newer one saves it again.
-- **Compressed data of another version.** An implementation does not give out compressed
-  data of another version without compressing it either, e.g. by writing data it has
-  read to a new file or by converting it between the binary and the JSON representation.
-  What it does not know of a newer version would get lost on the way, because JSON cannot
-  hold unknown fields and not every protobuf library keeps them, while the result would
-  still claim the newer version. The only exception is passing on exactly the bytes that
-  were read; this is a copy and not written data.
+- **Compressed data that was read.** An implementation does not write compressed data
+  that it has read, as it is or changed, e.g. by writing it to a new file or by
+  converting compressed JSON into the binary representation. Of a newer version, what it
+  does not know would get lost on the way, because JSON cannot hold unknown fields and
+  not every protobuf library keeps them, while the result would still claim the newer
+  version. Of any version, data that was changed would bypass the rules for
+  compressing. Such data is saved by decompressing and compressing it. The only
+  exception is passing on exactly the bytes that were read; this is a copy and not
+  written data.
+- **JSON view.** Compressed data as JSON is not written data, because JSON is not an
+  exchange format (see [Scope and Constraints](#scope-and-constraints)). An
+  implementation may show every compressed data that it is allowed to read as JSON,
+  including data of an older or a newer version. For data of a newer version the JSON
+  may lack fields that the implementation does not know; such JSON is for viewing only
+  and must never be saved, neither by this nor by another implementation.
+- **JSON as a source.** Compressed or decompressed JSON, e.g. edited by hand to create
+  test data, may be saved as a *.pcore file by reading it, decompressing it if it is
+  compressed, and compressing it. All rules for compressing apply, including the
+  [version rule](#version): JSON of a newer version than the implementation is rejected.
+  The saved file carries the version of the implementation.
+- **Inspection without checks.** An implementation may offer an explicit way to open
+  compressed data without the validation rules, including the version rule, to inspect
+  data that would be rejected otherwise. Data opened this way may be shown, also as
+  JSON. It must not be decompressed, compressed or written unless it passes all rules
+  first.
+- **Test files without checks.** To test how implementations handle invalid data, an
+  implementation may offer an explicit way to write compressed data as it is, without
+  the validation rules and without setting the versions, e.g. from edited compressed
+  JSON. Such files are test data, not pcore data: they must never be offered as the
+  normal way to save, and they are not passed on as measurements. Alternatively, test
+  files can be encoded with `protoc` from protobuf text format, as the files of the
+  [file tests](#file-tests).
 - **Fields.** Within a major version fields are only added, and the default value of a
   new field means "not specified", so that older data, which does not contain the field,
   stays valid. A field that is no longer used goes through three steps:
@@ -211,6 +243,13 @@ They are used as follows:
 The version rule is part of the specification since version 2.2.0. Implementations of
 older versions do not compare the versions and do not write `min_reader_version`.
 
+Version 2.2.1 added obligations to 2.2.0 (the rule for writing, passing on the versions
+when decompressing), although it is a patch version. Version 2.3.0 contains 2.2.0 and
+2.2.1. It limits writing to data that the implementation has compressed itself, allows
+JSON as a view and, through compressing, as a source, allows inspection and test files
+without checks, and adds the [file tests](#file-tests). No data of version 2.2 is known;
+implementations go from 2.1 to 2.3 directly.
+
 ### Minimum reader version
 
 Not every new version changes something that a reader has to know. The minimum reader
@@ -219,9 +258,10 @@ version says from which version on an implementation reads the data of a version
 | Data of version | is read by implementations from version |
 |---|---|
 | 2.2 | 2.1 |
+| 2.3 | 2.1 |
 
 When compressing, an implementation writes the listed version with patch number 0 as
-`min_reader_version`: an implementation of version 2.2 writes 2.1.0. The patch number
+`min_reader_version`: an implementation of version 2.3 writes 2.1.0. The patch number
 has no meaning here, because it is not compared (see the [version rule](#version)).
 
 - A new version of the specification keeps the minimum reader version of its predecessor
@@ -238,6 +278,7 @@ system writes data of the new version.
 
 Version 2.2 names 2.1, because a reader needs the `channel` fields of version 2.1 to
 identify the sensors, and version 2.2 itself adds nothing that a reader has to know.
+Version 2.3 keeps 2.1, because it only changes rules for writing and adds test cases.
 
 > **Open proposal, not a rule: minimum data version.** "Every older version" obliges
 > every implementation to read every file that was ever written. The proposal is to let
@@ -597,7 +638,9 @@ Procedure:
 Three kinds of errors are distinguished:
 
 - `InvalidDataException`: the data is structurally inconsistent (missing parts,
-  mismatching lengths, timestamps that are not strictly increasing, ...).
+  mismatching lengths, timestamps that are not strictly increasing, ...). Bytes that are
+  not a valid protobuf encoding of the `Data` message, e.g. a truncated file, are an
+  `InvalidDataException`, too.
 - `WrongValueException`: a single value is outside of its allowed range.
 - `UnsupportedVersionException`: the data needs a newer implementation, see the
   [version rule](#version). The data itself may be valid; the remedy is to update the
@@ -644,11 +687,13 @@ violation is an `UnsupportedVersionException`:
   `metadata.pcore_version`. For data that was decompressed before, this is the version
   of the data that was read, because decompressing passes it on unchanged (see
   [Versioning](#versioning)). The `min_reader_version` of the input is not considered.
-- Compressed data is only allowed to be **written** if its `metadata.pcore_version` has
-  the same major and the same minor number as the version of the specification that the
-  implementation implements. Writing is every way of giving out compressed data: as a
-  file, as JSON or in any other way. Data that the implementation has compressed itself
-  always satisfies this. Passing on exactly the bytes that were read is not writing.
+- Compressed data is only allowed to be **written** if the implementation has
+  compressed it itself; it then carries the version of the implementation. Writing is
+  every way of giving out compressed data in the binary representation, i.e. the
+  exchange format: as a file or in any other way. Passing on exactly the bytes that were
+  read is not writing, and neither is showing compressed data as JSON (see
+  [Versioning](#versioning)). The only other exception is test files written
+  explicitly without checks.
 
 An implementation supports a version if it has the same major number and not a higher
 minor number than the version of the specification that the implementation implements. A
@@ -673,28 +718,29 @@ Procedure:
   Return dataVersion.minor > implementedVersion.minor
 </pre>
 
-For an implementation of version 2.2.0 this means:
+For an implementation of version 2.3.0 this means:
 
-| `pcore_version` | `min_reader_version` | read | compress | write |
-|---|---|---|---|---|
-| not set | not set | allowed | allowed | rejected |
-| 0.0.0 | not set | allowed | allowed | rejected |
-| 2.1.0 | not set | allowed | allowed | rejected |
-| 2.2.5 | 2.1.0 | allowed | allowed | allowed |
-| 2.3.0 | 2.2.0 | allowed | rejected | rejected |
-| 2.3.0 | 2.3.0 | rejected | rejected | rejected |
-| 2.3.0 | not set | rejected | rejected | rejected |
-| 3.0.0 | not set | rejected | rejected | rejected |
-| 1.9.9 | not set | rejected | rejected | rejected |
-| 0.1.0 | not set | rejected | rejected | rejected |
+| `pcore_version` | `min_reader_version` | read and show as JSON | compress |
+|---|---|---|---|
+| not set | not set | allowed | allowed |
+| 0.0.0 | not set | allowed | allowed |
+| 2.1.0 | not set | allowed | allowed |
+| 2.3.5 | 2.1.0 | allowed | allowed |
+| 2.4.0 | 2.3.0 | allowed | rejected |
+| 2.4.0 | 2.4.0 | rejected | rejected |
+| 2.4.0 | not set | rejected | rejected |
+| 3.0.0 | not set | rejected | rejected |
+| 1.9.9 | not set | rejected | rejected |
+| 0.1.0 | not set | rejected | rejected |
 
-"compress" is the data as input of compressing; its result always has the implemented
-version and can be written. Data of version 2.1.0 is therefore saved by decompressing and
-compressing it, not by writing it as it is.
+"compress" is the data as input of compressing. Whether data may be written does not
+depend on its version but on its origin: only the result of compressing is written, and
+it always has the implemented version. Data of version 2.1.0 is therefore saved by
+decompressing and compressing it, not by writing it as it is.
 
 - The patch number is not compared, because a patch version does not change the format
-  (see [Versioning](#versioning)): an implementation of version 2.2.0 reads data of
-  version 2.2.5.
+  (see [Versioning](#versioning)): an implementation of version 2.3.0 reads data of
+  version 2.3.5.
 - Data of another major version is rejected, whether it is newer or older: a major
   version is a fundamentally different format. No data of major version 1 is known, but
   data that claims this version must not be interpreted as version 2.
@@ -709,9 +755,9 @@ compressing it, not by writing it as it is.
   does not know. Without the rule for compressing, it would write data that it does not
   fully understand under its own, older version. Without the rule for writing, it would
   give out incomplete data under the newer version.
-- The test cases of the operation `decompress_data` are the test cases for reading. The
-  rule for writing has no test cases, because the ways in which an implementation gives
-  out compressed data depend on its interface.
+- The test cases of the operation `decompress_data` and the [file tests](#file-tests)
+  are the test cases for reading. The rule for writing has no test cases, because the
+  ways in which an implementation gives out compressed data depend on its interface.
 - The rule is checked before all other rules. Newer data may violate them on purpose,
   e.g. with a sensor type that this version does not know, and must then be reported as
   unsupported and not as invalid.
@@ -850,9 +896,12 @@ every implementation of pcore should reproduce:
 
 - `unittest/compression/` – timestamp and value compression, and the compression of
   complete data (`compressionData.json`)
-- `unittest/decompression/` – timestamp and value decompression, and the decompression
-  of complete data (`decompressionData.json`)
+- `unittest/decompression/` – timestamp and value decompression, the decompression of
+  complete data (`decompressionData.json`) and the reading of *.pcore files
+  (`decompressionFiles.json`)
 - `unittest/validation/` – validation rules for compressing and decompressing
+- `unittest/files/` – binary *.pcore files and their text sources for the
+  [file tests](#file-tests)
 
 ### File format
 
@@ -888,6 +937,7 @@ name of the expected exception, or `null` if the operation must succeed).
 | `decompress_int_values`, `decompress_double_values` | `compressed_values` | `expected`: `decompressed_values` |
 | `compress_data` | `unix_timestamps`, sensors, `timezone_offset_min`, versions | `expected_error` in `validation/`, `expected` in `compressionData.json`: the input of `decompress_data` |
 | `decompress_data` | `first_unix_timestamp_ms`, `outer_sections_durations_ms`, `inner_sections_durations_ms`, `sections_sizes`, sensors, `timezone_offset_min`, versions | `expected_error` in `validation/`, `expected` in `decompressionData.json`: the input of `compress_data` |
+| `read_file` | `file`: path of a binary *.pcore file, relative to `unittest/` | `expected` or `expected_error` in `decompressionFiles.json`, see [File tests](#file-tests) |
 
 ### Data tests
 
@@ -916,6 +966,41 @@ none.
 - Other metadata is not part of these tests. In particular, the `pcore_version` and the
   `min_reader_version` that an implementation writes when compressing are not compared.
 
+### File tests
+
+The *.pcore file is the only exchange format (see
+[Scope and Constraints](#scope-and-constraints)). `unittest/files/` therefore holds binary
+*.pcore files that every implementation must read, and
+`unittest/decompression/decompressionFiles.json` says what reading them must give.
+
+- The operation `read_file` reads the bytes of the file in the binary representation and
+  decompresses them, with all rules for reading, i.e. the [version rule](#version) and the
+  [rules for decompressing](#decompression-1).
+- `expected` has the form of the `expected` of the [data tests](#data-tests) and is
+  compared in the same way. `pcore_version` and `min_reader_version` are always listed;
+  `null` means that the version must not be set in the result.
+- The files contain fixed versions and no offsets, because a file cannot be adapted to
+  the implemented version. A version that must be newer than every implementation uses
+  the maximum minor number 4294967295. The file tests exist since version 2.3.0 and hold
+  for every implementation of major version 2 from 2.3 on.
+- Every *.pcore file has a text source with the same name and the extension `.txtpb`,
+  in protobuf text format. The file is the encoding of its source with `protoc`, so it
+  does not depend on any implementation:
+
+      protoc --proto_path=protobuf_definitions --encode=com.preventicus.pcore.Data pcore.proto < unittest/files/version-2.3.0.txtpb
+
+  Two comments in a source change the bytes afterwards, for cases that text format cannot
+  express: `# pcore-test-append-hex: a00601` appends these bytes (in
+  `newer-version-with-unknown-field.txtpb` a field with the number 100 that no version of
+  the proto file defines, to show that a reader ignores unknown fields), and
+  `# pcore-test-remove-last-bytes: 5` removes the last bytes (in `truncated.txtpb`, to
+  get bytes that are not a valid protobuf encoding).
+- The CI checks that every *.pcore file is exactly the encoding of its source. To change
+  a file, change its source, encode it again in the same way and commit both.
+- `protoc --decode` instead of `--encode` shows the content of a file.
+- The bytes of a file are not compared with the bytes that an implementation writes:
+  protobuf does not guarantee the same bytes for the same data in every library.
+
 ### Validation tests
 
 - Each validation test targets exactly one validation rule; all other inputs are valid.
@@ -939,7 +1024,7 @@ none.
   - `pcore_version_offset` is the distance to the implemented version: the test sets
     each number of `pcore_version` to the number of the implemented version plus the
     listed number. `{"major": 0, "minor": 1, "patch": 0}` is the next minor version, for
-    an implementation of version 2.2.0 this is 2.3.0. The numbers are never negative.
+    an implementation of version 2.3.0 this is 2.4.0. The numbers are never negative.
 
   With neither of them the input has no `pcore_version`. An input that only lists a
   `timezone_offset_min` has metadata without versions. Tests with a fixed version of
@@ -954,7 +1039,8 @@ none.
 
 All integers are JSON numbers, including the limits of `int64`, e.g.
 `-9223372036854775808`. Each field always has the same JSON type in all test cases; the
-only exception is `null` for a version that must not be set (see [Data tests](#data-tests)).
+only exception is `null` for a version that must not be set (see [Data tests](#data-tests)
+and [File tests](#file-tests)).
 
 Integers outside of ±(2^53 − 1) (= ±9007199254740991) occur in a few validation tests.
 They must be read exactly as 64-bit integers. Typed decoders usually do this when the

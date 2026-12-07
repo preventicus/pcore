@@ -1,0 +1,30 @@
+# Source of legacy-sensors-without-channels.pcore, used by the test LegacySensorsWithoutChannelsTest in
+# unittest/decompression/decompressionFiles.json, which lists the decompressed values.
+# Integer values are stored compressed, i.e. as differences.
+# Encode: protoc --proto_path=protobuf_definitions --encode=com.preventicus.pcore.Data pcore.proto < <this file>
+
+metadata {
+  pcore_version { major: 2 minor: 0 patch: 0 }
+}
+compressed_timestamps_container {
+  first_unix_timestamp_ms: 1675732789987
+  outer_sections_durations_ms: [0, 240]
+  inner_sections_durations_ms: [40, 40]
+  sections_sizes: [4, 2]
+}
+sensors {
+  int_values_container { values: [100, 1, 1, 1, 1, 1] }
+  photoplethysmograph { color: COLOR_GREEN }
+}
+sensors {
+  int_values_container { values: [200, -1, -1, -1, -1, -1] }
+  photoplethysmograph { color: COLOR_GREEN }
+}
+sensors {
+  int_values_container { values: [1, 1, 1, 1, 1, 1] }
+  accelerometer { type: TYPE_X_COORDINATE }
+}
+sensors {
+  int_values_container { values: [-1, -1, -1, -1, -1, -1] }
+  accelerometer { type: TYPE_X_COORDINATE }
+}

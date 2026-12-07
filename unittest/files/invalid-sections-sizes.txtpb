@@ -1,0 +1,18 @@
+# Source of invalid-sections-sizes.pcore, used by the test InvalidSectionsSizesTest in
+# unittest/decompression/decompressionFiles.json, which lists the decompressed values.
+# Integer values are stored compressed, i.e. as differences.
+# Encode: protoc --proto_path=protobuf_definitions --encode=com.preventicus.pcore.Data pcore.proto < <this file>
+
+metadata {
+  pcore_version { major: 2 minor: 1 patch: 0 }
+}
+compressed_timestamps_container {
+  first_unix_timestamp_ms: 1675732789987
+  outer_sections_durations_ms: [0, 240]
+  inner_sections_durations_ms: [40, 40]
+  sections_sizes: [4, 3]
+}
+sensors {
+  int_values_container { values: [10, 1, 1, 1, 1, 1] }
+  photoplethysmograph { color: COLOR_GREEN }
+}
