@@ -1,0 +1,238 @@
+{
+  "tests": [
+    {
+      "name": "Version200WithoutVersionTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file of version 2.0.0 that does not carry its version, with a device and a timezone offset: it is read as version 2.0.0 and both versions stay unset",
+      "input": {
+        "file": "files/version-2.0.0-without-version.pcore"
+      },
+      "expected": {
+        "unix_timestamps": [1675732789987, 1675732790027, 1675732790067, 1675732790107, 1675732790227, 1675732790267],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [38763, 38771, 38780, 38793, 38784, 38780]
+          },
+          {
+            "accelerometer": {
+              "type": "TYPE_X_COORDINATE"
+            },
+            "int_values": [-909, -908, -915, -916, -913, -913]
+          },
+          {
+            "accelerometer": {
+              "type": "TYPE_Y_COORDINATE"
+            },
+            "int_values": [120, 118, 121, 125, 119, 117]
+          },
+          {
+            "accelerometer": {
+              "type": "TYPE_Z_COORDINATE"
+            },
+            "int_values": [402, 405, 399, 398, 401, 404]
+          }
+        ],
+        "timezone_offset_min": 60,
+        "pcore_version": null,
+        "min_reader_version": null
+      }
+    },
+    {
+      "name": "LegacySensorsWithoutChannelsTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file of version 2.0.0 with two green photoplethysmographs and two x coordinate accelerometers without channel: the file is read and the sensors keep their order",
+      "input": {
+        "file": "files/legacy-sensors-without-channels.pcore"
+      },
+      "expected": {
+        "unix_timestamps": [1675732789987, 1675732790027, 1675732790067, 1675732790107, 1675732790227, 1675732790267],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [100, 101, 102, 103, 104, 105]
+          },
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [200, 199, 198, 197, 196, 195]
+          },
+          {
+            "accelerometer": {
+              "type": "TYPE_X_COORDINATE"
+            },
+            "int_values": [1, 2, 3, 4, 5, 6]
+          },
+          {
+            "accelerometer": {
+              "type": "TYPE_X_COORDINATE"
+            },
+            "int_values": [-1, -2, -3, -4, -5, -6]
+          }
+        ],
+        "pcore_version": {
+          "major": 2,
+          "minor": 0,
+          "patch": 0
+        },
+        "min_reader_version": null
+      }
+    },
+    {
+      "name": "Version210Test",
+      "operation": "read_file",
+      "purpose": "Test reading a file of version 2.1.0 with channels, a wavelength, an electrocardiogram and double values",
+      "input": {
+        "file": "files/version-2.1.0.pcore"
+      },
+      "expected": {
+        "unix_timestamps": [1675732789987, 1675732790027, 1675732790067, 1675732790107, 1675732790227, 1675732790267],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "wavelength_nm": 530,
+              "channel": 0
+            },
+            "int_values": [5000, 5010, 5025, 5030, 5020, 5015]
+          },
+          {
+            "photoplethysmograph": {
+              "wavelength_nm": 530,
+              "channel": 1
+            },
+            "int_values": [6000, 5990, 5985, 5995, 6005, 6010]
+          },
+          {
+            "electrocardiogram": {
+              "channel": 1
+            },
+            "int_values": [87, 50, -21, 14, 50, -33]
+          },
+          {
+            "accelerometer": {
+              "type": "TYPE_EUCLIDEAN_DIFFERENCES_NORM",
+              "channel": 0
+            },
+            "double_values": [975.978, 7.0271, 6.3608, 0.2484, 0.4096, 0.4915]
+          }
+        ],
+        "timezone_offset_min": -300,
+        "pcore_version": {
+          "major": 2,
+          "minor": 1,
+          "patch": 0
+        },
+        "min_reader_version": null
+      }
+    },
+    {
+      "name": "Version230Test",
+      "operation": "read_file",
+      "purpose": "Test reading a file of version 2.3.0 with min_reader_version 2.1.0, as an implementation of version 2.3 writes it",
+      "input": {
+        "file": "files/version-2.3.0.pcore"
+      },
+      "expected": {
+        "unix_timestamps": [1675732789987, 1675732790027, 1675732790067, 1675732790107, 1675732790227, 1675732790267],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_RED"
+            },
+            "int_values": [1405, 1379, 1425, 1528, 1548, 1581]
+          },
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [2235, 2229, 2320, 2400, 2547, 2708]
+          },
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_BLUE"
+            },
+            "int_values": [0, 0, 0, 0, 0, 0]
+          },
+          {
+            "electrocardiogram": {
+              "channel": 22
+            },
+            "double_values": [0.087, 0.05, -0.021, 0.014, 0.05, -0.033]
+          }
+        ],
+        "timezone_offset_min": 840,
+        "pcore_version": {
+          "major": 2,
+          "minor": 3,
+          "patch": 0
+        },
+        "min_reader_version": {
+          "major": 2,
+          "minor": 1,
+          "patch": 0
+        }
+      }
+    },
+    {
+      "name": "NewerVersionWithUnknownFieldTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file with the maximum minor version (uint32) as pcore_version, min_reader_version 2.1.0 and an unknown field (Data field 100): the file is read, the unknown field is ignored and both versions are passed on unchanged",
+      "input": {
+        "file": "files/newer-version-with-unknown-field.pcore"
+      },
+      "expected": {
+        "unix_timestamps": [1675732789987, 1675732790027, 1675732790067, 1675732790107, 1675732790227, 1675732790267],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [10, 11, 12, 13, 14, 15]
+          }
+        ],
+        "pcore_version": {
+          "major": 2,
+          "minor": 4294967295,
+          "patch": 0
+        },
+        "min_reader_version": {
+          "major": 2,
+          "minor": 1,
+          "patch": 0
+        }
+      }
+    },
+    {
+      "name": "NewerMinReaderVersionTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file whose min_reader_version has the maximum minor version (uint32): the file needs a newer implementation",
+      "input": {
+        "file": "files/newer-min-reader-version.pcore"
+      },
+      "expected_error": "UnsupportedVersionException"
+    },
+    {
+      "name": "OtherMajorVersionTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file with pcore_version 3.0.0 and otherwise valid content of major version 2: another major version is a different format",
+      "input": {
+        "file": "files/other-major-version.pcore"
+      },
+      "expected_error": "UnsupportedVersionException"
+    },
+    {
+      "name": "InvalidSectionsSizesTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file of version 2.1.0 whose sections_sizes add up to 7 while every sensor has 6 values",
+      "input": {
+        "file": "files/invalid-sections-sizes.pcore"
+      },
+      "expected_error": "InvalidDataException"
+    }
+  ]
+}
