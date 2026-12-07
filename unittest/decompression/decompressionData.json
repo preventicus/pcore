@@ -399,6 +399,129 @@
           }
         ]
       }
+    },
+    {
+      "name": "NoVersionPreservedTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing data without versions, like files of version 2.0.0 that do not carry their version: the result must not get the versions of the implementation",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [1, 1, 1]
+          }
+        ]
+      },
+      "expected": {
+        "unix_timestamps": [1, 2, 3],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [1, 2, 3]
+          }
+        ],
+        "pcore_version": null,
+        "min_reader_version": null
+      }
+    },
+    {
+      "name": "OlderVersionPreservedTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing data with pcore_version 2.1.0 and no min_reader_version: the result carries pcore_version 2.1.0 and still no min_reader_version",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [1, 1, 1]
+          }
+        ],
+        "pcore_version": {
+          "major": 2,
+          "minor": 1,
+          "patch": 0
+        }
+      },
+      "expected": {
+        "unix_timestamps": [1, 2, 3],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [1, 2, 3]
+          }
+        ],
+        "pcore_version": {
+          "major": 2,
+          "minor": 1,
+          "patch": 0
+        },
+        "min_reader_version": null
+      }
+    },
+    {
+      "name": "NewerVersionPreservedTest",
+      "operation": "decompress_data",
+      "purpose": "Test decompressing data with a pcore_version one minor version above the implemented version and the implemented version as min_reader_version: the result carries both versions unchanged, so that compressing it again is rejected",
+      "input": {
+        "first_unix_timestamp_ms": 1,
+        "sections_sizes": [3],
+        "inner_sections_durations_ms": [1],
+        "outer_sections_durations_ms": [0],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [1, 1, 1]
+          }
+        ],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 1,
+          "patch": 0
+        },
+        "min_reader_version_offset": {
+          "major": 0,
+          "minor": 0,
+          "patch": 0
+        }
+      },
+      "expected": {
+        "unix_timestamps": [1, 2, 3],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [1, 2, 3]
+          }
+        ],
+        "pcore_version_offset": {
+          "major": 0,
+          "minor": 1,
+          "patch": 0
+        },
+        "min_reader_version_offset": {
+          "major": 0,
+          "minor": 0,
+          "patch": 0
+        }
+      }
     }
   ]
 }
