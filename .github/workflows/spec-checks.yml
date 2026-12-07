@@ -36,12 +36,20 @@ jobs:
           done
           exit $failed
 
-      - name: Binary test files are valid pcore data
+      - name: Binary test files match their text sources
         run: |
           failed=0
-          for f in unittest/files/*.pcore; do
-            protoc --proto_path=protobuf_definitions --decode=com.preventicus.pcore.Data pcore.proto < "$f" > /dev/null || { echo "invalid: $f"; failed=1; }
+          for src in unittest/files/*.txtpb; do
+            bin="${src%.txtpb}.pcore"; tmp=$(mktemp "${TMPDIR:-/tmp}/pcore-check.XXXXXX")
+            protoc --proto_path=protobuf_definitions --encode=com.preventicus.pcore.Data pcore.proto < "$src" > "$tmp" || { echo "cannot encode: $src"; failed=1; continue; }
+            hex=$(sed -n 's/^# pcore-test-append-hex: //p' "$src")
+            if [ -n "$hex" ]; then python3 -c "import sys; sys.stdout.buffer.write(bytes.fromhex(sys.argv[1]))" "$hex" >> "$tmp"; fi
+            cut=$(sed -n 's/^# pcore-test-remove-last-bytes: //p' "$src")
+            if [ -n "$cut" ]; then python3 -c "import sys; p=sys.argv[1]; d=open(p,'rb').read(); open(p,'wb').write(d[:-int(sys.argv[2])])" "$tmp" "$cut"; fi
+            cmp -s "$tmp" "$bin" || { echo "does not match its source: $bin"; failed=1; }
+            rm -f "$tmp"
           done
+          for bin in unittest/files/*.pcore; do [ -f "${bin%.pcore}.txtpb" ] || { echo "no source: $bin"; failed=1; }; done
           exit $failed
 
       - name: README example is valid protobuf text format

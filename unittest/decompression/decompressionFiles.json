@@ -226,11 +226,49 @@
       "expected_error": "UnsupportedVersionException"
     },
     {
+      "name": "ZeroMinReaderVersionTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file with the maximum minor version (uint32) as pcore_version and a min_reader_version that is set but empty (version 0.0.0): it counts as version 2.0.0, so the file is read, and the result carries min_reader_version 0.0.0, not an unset version",
+      "input": {
+        "file": "files/zero-min-reader-version.pcore"
+      },
+      "expected": {
+        "unix_timestamps": [1675732789987, 1675732790027, 1675732790067, 1675732790107, 1675732790227, 1675732790267],
+        "sensors": [
+          {
+            "photoplethysmograph": {
+              "color": "COLOR_GREEN"
+            },
+            "int_values": [10, 11, 12, 13, 14, 15]
+          }
+        ],
+        "pcore_version": {
+          "major": 2,
+          "minor": 4294967295,
+          "patch": 0
+        },
+        "min_reader_version": {
+          "major": 0,
+          "minor": 0,
+          "patch": 0
+        }
+      }
+    },
+    {
       "name": "InvalidSectionsSizesTest",
       "operation": "read_file",
       "purpose": "Test reading a file of version 2.1.0 whose sections_sizes add up to 7 while every sensor has 6 values",
       "input": {
         "file": "files/invalid-sections-sizes.pcore"
+      },
+      "expected_error": "InvalidDataException"
+    },
+    {
+      "name": "TruncatedFileTest",
+      "operation": "read_file",
+      "purpose": "Test reading a file whose last 5 bytes are missing, so that its last sensor ends in the middle: bytes that are not a valid protobuf encoding of the Data message are invalid data",
+      "input": {
+        "file": "files/truncated.pcore"
       },
       "expected_error": "InvalidDataException"
     }

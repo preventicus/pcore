@@ -1,0 +1,31 @@
+# Source of version-2.1.0.pcore, used by the test Version210Test in
+# unittest/decompression/decompressionFiles.json, which lists the decompressed values.
+# Integer values are stored compressed, i.e. as differences.
+# Encode: protoc --proto_path=protobuf_definitions --encode=com.preventicus.pcore.Data pcore.proto < <this file>
+
+metadata {
+  timezone_offset_min: -300
+  pcore_version { major: 2 minor: 1 patch: 0 }
+}
+compressed_timestamps_container {
+  first_unix_timestamp_ms: 1675732789987
+  outer_sections_durations_ms: [0, 240]
+  inner_sections_durations_ms: [40, 40]
+  sections_sizes: [4, 2]
+}
+sensors {
+  int_values_container { values: [5000, 10, 15, 5, -10, -5] }
+  photoplethysmograph { wavelength_nm: 530 channel: 0 }
+}
+sensors {
+  int_values_container { values: [6000, -10, -5, 10, 10, 5] }
+  photoplethysmograph { wavelength_nm: 530 channel: 1 }
+}
+sensors {
+  int_values_container { values: [87, -37, -71, 35, 36, -83] }
+  electrocardiogram { channel: 1 }
+}
+sensors {
+  double_values_container { values: [975.978, 7.0271, 6.3608, 0.2484, 0.4096, 0.4915] }
+  accelerometer { type: TYPE_EUCLIDEAN_DIFFERENCES_NORM channel: 0 }
+}
