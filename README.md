@@ -159,8 +159,11 @@ They are used as follows:
   specification it implements and `metadata.min_reader_version` to the minimum reader
   version of that version, whatever the input contained there. Written data therefore
   always carries the version of the implementation and satisfies all current rules for
-  compressing. The only exception are test files written explicitly without checks, see
-  below.
+  compressing. The only exception is test files written explicitly without checks, see
+  below. An implementation cannot tell from a compressed object whether it has
+  compressed it itself. An interface that writes therefore either accepts only
+  decompressed data and compresses it, or decompresses and compresses compressed data
+  itself before writing it.
 - **Decompressing.** The result of decompressing carries the `pcore_version` and the
   `min_reader_version` of the data that was read, unchanged, and not the versions of the
   implementation. A version that is not set stays not set. The rule for compressing
@@ -689,7 +692,7 @@ violation is an `UnsupportedVersionException`:
   every way of giving out compressed data in the binary representation, i.e. the
   exchange format: as a file or in any other way. Passing on exactly the bytes that were
   read is not writing, and neither is showing compressed data as JSON (see
-  [Versioning](#versioning)). The only other exception are test files written
+  [Versioning](#versioning)). The only other exception is test files written
   explicitly without checks.
 
 An implementation supports a version if it has the same major number and not a higher
@@ -717,22 +720,23 @@ Procedure:
 
 For an implementation of version 2.3.0 this means:
 
-| `pcore_version` | `min_reader_version` | read and show as JSON | compress | write |
-|---|---|---|---|---|
-| not set | not set | allowed | allowed | rejected |
-| 0.0.0 | not set | allowed | allowed | rejected |
-| 2.1.0 | not set | allowed | allowed | rejected |
-| 2.3.5 | 2.1.0 | allowed | allowed | allowed |
-| 2.4.0 | 2.3.0 | allowed | rejected | rejected |
-| 2.4.0 | 2.4.0 | rejected | rejected | rejected |
-| 2.4.0 | not set | rejected | rejected | rejected |
-| 3.0.0 | not set | rejected | rejected | rejected |
-| 1.9.9 | not set | rejected | rejected | rejected |
-| 0.1.0 | not set | rejected | rejected | rejected |
+| `pcore_version` | `min_reader_version` | read and show as JSON | compress |
+|---|---|---|---|
+| not set | not set | allowed | allowed |
+| 0.0.0 | not set | allowed | allowed |
+| 2.1.0 | not set | allowed | allowed |
+| 2.3.5 | 2.1.0 | allowed | allowed |
+| 2.4.0 | 2.3.0 | allowed | rejected |
+| 2.4.0 | 2.4.0 | rejected | rejected |
+| 2.4.0 | not set | rejected | rejected |
+| 3.0.0 | not set | rejected | rejected |
+| 1.9.9 | not set | rejected | rejected |
+| 0.1.0 | not set | rejected | rejected |
 
-"compress" is the data as input of compressing; its result always has the implemented
-version and can be written. Data of version 2.1.0 is therefore saved by decompressing and
-compressing it, not by writing it as it is.
+"compress" is the data as input of compressing. Whether data may be written does not
+depend on its version but on its origin: only the result of compressing is written, and
+it always has the implemented version. Data of version 2.1.0 is therefore saved by
+decompressing and compressing it, not by writing it as it is.
 
 - The patch number is not compared, because a patch version does not change the format
   (see [Versioning](#versioning)): an implementation of version 2.3.0 reads data of
